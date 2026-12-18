@@ -4,6 +4,7 @@ import type {
   BenchmarkEntry,
   BenchmarkResult,
   BuildingType,
+  Depot,
   DwellModelSummary,
   DwellPrediction,
   PresetId,
@@ -80,6 +81,8 @@ export const api = {
     nb_granular_override?: number | null;
     penalty_increase_override?: number | null;
     custom_stops?: StopInput[] | null;
+    start_depot_override?: Depot | null;
+    end_depot_override?: Depot | null;
   }) =>
     FORCE_STATIC
       ? demoApi.solve(payload)

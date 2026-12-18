@@ -117,8 +117,24 @@ def solve_scenario(
     nb_granular_override: int | None = None,
     penalty_increase_override: float | None = None,
     custom_stops: list[dict[str, Any]] | None = None,
+    start_depot_override: dict[str, Any] | None = None,
+    end_depot_override: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    depots = list(scenario["depots"])
+    depots = [dict(d) for d in scenario["depots"]]
+    if start_depot_override is not None:
+        if depots:
+            depots[0] = {**depots[0], **start_depot_override}
+        else:
+            depots = [dict(start_depot_override)]
+    end_depot_idx: int | None = None
+    if end_depot_override is not None:
+        end_copy = dict(end_depot_override)
+        end_copy.setdefault("id", "D-END")
+        end_copy.setdefault("name", "End Destination Hub")
+        end_copy.setdefault("zone", "Destination")
+        end_depot_idx = len(depots)
+        depots.append(end_copy)
+
     stops = list(custom_stops) if custom_stops is not None else list(scenario["stops"])
     fleet = [dict(v) for v in scenario["fleet"]]
     shift_start_min = int(scenario.get("shift_start_min", 480))
@@ -248,6 +264,7 @@ def solve_scenario(
     for vt in fleet:
         dep_idx = int(vt.get("depot_index", 0))
         dep_idx = max(0, min(len(pyvrp_depots) - 1, dep_idx))
+        target_end_idx = end_depot_idx if end_depot_idx is not None else dep_idx
         cap = int(vt["capacity"]) if enforce_capacity else max(total_demand + 10, 500)
         fixed_scaled = int(round(float(vt.get("fixed_cost", 800)) * 1000))
         dist_cost_per_m = int(round(float(vt.get("unit_distance_cost", 12))))  # 1 INR/km == 1 * 0.001 INR/m
@@ -260,7 +277,7 @@ def solve_scenario(
             num_available=int(vt["num_available"]),
             capacity=cap,
             start_depot=pyvrp_depots[dep_idx],
-            end_depot=pyvrp_depots[dep_idx],
+            end_depot=pyvrp_depots[target_end_idx],
             fixed_cost=fixed_scaled,
             tw_early=vt_tw_early,
             tw_late=vt_tw_late,
@@ -339,7 +356,9 @@ def solve_scenario(
         vt_idx = route.vehicle_type()
         vt = fleet[vt_idx]
         dep_idx = route.start_depot()
+        end_dep_idx = route.end_depot()
         depot_info = depots[dep_idx]
+        end_depot_info = depots[end_dep_idx] if 0 <= end_dep_idx < len(depots) else depot_info
         color = ROUTE_PALETTE[r_idx % len(ROUTE_PALETTE)]
 
         schedule = route.schedule()
@@ -426,7 +445,7 @@ def solve_scenario(
                 }
             )
 
-        polyline.append({"lat": depot_info["lat"], "lng": depot_info["lng"], "kind": "depot"})
+        polyline.append({"lat": end_depot_info["lat"], "lng": end_depot_info["lng"], "kind": "depot"})
 
         r_dist_m = int(route.distance())
         r_dist_km = r_dist_m / 1000.0
@@ -463,6 +482,8 @@ def solve_scenario(
                 "vehicle_label": f"{vt['id'].replace('VT-', '')}-{r_idx + 1:02d}",
                 "depot_id": depot_info["id"],
                 "depot_name": depot_info["name"],
+                "end_depot_id": end_depot_info["id"],
+                "end_depot_name": end_depot_info["name"],
                 "primary_zone": dom_zone,
                 "color": color,
                 "is_ev": float(vt.get("co2_g_per_km", 160)) <= 35,

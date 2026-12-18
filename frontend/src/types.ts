@@ -128,6 +128,8 @@ export interface RoutePlan {
   vehicle_label: string;
   depot_id: string;
   depot_name: string;
+  end_depot_id?: string;
+  end_depot_name?: string;
   primary_zone: string;
   color: string;
   is_ev: boolean;

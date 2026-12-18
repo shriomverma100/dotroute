@@ -5,6 +5,18 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   base: process.env.VITE_BASE_PATH || "/",
   plugins: [react(), tailwindcss()],
+  build: {
+    chunkSizeWarningLimit: 850,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ["react", "react-dom"],
+          motion: ["motion"],
+          leaflet: ["leaflet"],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {

@@ -110,6 +110,8 @@ def api_solve(req: SolveRequest) -> dict[str, Any]:
             nb_granular_override=req.nb_granular_override,
             penalty_increase_override=req.penalty_increase_override,
             custom_stops=custom,
+            start_depot_override=req.start_depot_override.model_dump() if req.start_depot_override else None,
+            end_depot_override=req.end_depot_override.model_dump() if req.end_depot_override else None,
         )
         save_run(result["run_id"], scen["id"], scen["name"], result)
         return result

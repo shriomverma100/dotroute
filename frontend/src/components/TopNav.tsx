@@ -20,6 +20,7 @@ interface TopNavProps {
   runId?: string;
   solving: boolean;
   onQuickSolve: () => void;
+  onOpenPalette?: () => void;
   pyvrpVersion: string;
 }
 
@@ -38,6 +39,7 @@ export const TopNav: React.FC<TopNavProps> = ({
   runId,
   solving,
   onQuickSolve,
+  onOpenPalette,
   pyvrpVersion,
 }) => {
   return (
@@ -129,6 +131,17 @@ export const TopNav: React.FC<TopNavProps> = ({
                 {solving ? "optimizing…" : runId ? `${runId} · HGS/ILS` : "idle · ready"}
               </span>
             </div>
+
+            {onOpenPalette && (
+              <button
+                type="button"
+                onClick={onOpenPalette}
+                title="Command Palette (Ctrl+K)"
+                className="hidden sm:inline-flex items-center gap-1 rounded-full border border-[#3B3B36] bg-[#262624] px-3 py-2 font-mono-num text-[11px] text-[#DCDCD4] hover:border-[#E7F72E] hover:text-white transition-colors cursor-pointer"
+              >
+                <span>Ctrl K</span>
+              </button>
+            )}
 
             <motion.button
               type="button"

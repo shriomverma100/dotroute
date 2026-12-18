@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { api, fmtInr, fmtMinutes } from "../api";
 import type {
   AICommandResponse,
+  Depot,
   PresetId,
   RunResult,
   ScenarioDetail,
@@ -11,11 +12,17 @@ import type {
   StopInput,
   WeatherType,
 } from "../types";
+import type { AlgoLayer } from "../algorithms/pathfinding";
 import { RouteMap3D } from "../components/RouteMap3D";
+import { RealGeoMap } from "../components/RealGeoMap";
+import { LocationManager } from "../components/LocationManager";
+import { buildGoogleMapsRouteUrl } from "../utils/geo";
 import {
   IconAlert,
+  IconArrowRight,
   IconCheck,
   IconCloud,
+  IconCube,
   IconLoader,
   IconPlus,
   IconSnowflake,
@@ -47,13 +54,26 @@ interface DispatchViewProps {
   config: DispatchConfig;
   onChangeConfig: (patch: Partial<DispatchConfig>) => void;
   onSelectScenario: (id: string) => void;
+  startDepot: Depot;
+  endDepot: Depot | null;
+  editableStops: StopInput[];
+  onChangeStart: (d: Depot) => void;
+  onChangeEnd: (d: Depot | null) => void;
+  onUpdateStop: (id: string, patch: Partial<StopInput>) => void;
+  onDeleteStop: (id: string) => void;
+  onResetLocations: () => void;
   pendingStops: StopInput[];
   onAddStop: (stop: StopInput) => void;
   onClearPending: () => void;
   onImportCsvStops: (stops: StopInput[]) => void;
+  mapMode: "3d" | "geo";
+  onChangeMapMode: (mode: "3d" | "geo") => void;
+  algoLayer: AlgoLayer;
+  onChangeAlgoLayer: (layer: AlgoLayer) => void;
   run: RunResult | null;
   solving: boolean;
   onSolve: (overridePatch?: Partial<DispatchConfig>, extraStops?: StopInput[]) => void;
+  onNotify: (msg: string) => void;
 }
 
 const WEATHER_OPTIONS: { id: WeatherType; label: string; factor: string }[] = [
@@ -70,13 +90,26 @@ export const DispatchView: React.FC<DispatchViewProps> = ({
   config,
   onChangeConfig,
   onSelectScenario,
+  startDepot,
+  endDepot,
+  editableStops,
+  onChangeStart,
+  onChangeEnd,
+  onUpdateStop,
+  onDeleteStop,
+  onResetLocations,
   pendingStops,
   onAddStop,
   onClearPending,
   onImportCsvStops,
+  mapMode,
+  onChangeMapMode,
+  algoLayer,
+  onChangeAlgoLayer,
   run,
   solving,
   onSolve,
+  onNotify,
 }) => {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
@@ -89,9 +122,9 @@ export const DispatchView: React.FC<DispatchViewProps> = ({
   const [aiFeedback, setAiFeedback] = useState<AICommandResponse | null>(null);
   const [uploadMsg, setUploadMsg] = useState<string | null>(null);
 
-  const totalStops = (activeScenario?.stops.length || 0) + pendingStops.length;
+  const totalStops = editableStops.length + pendingStops.length;
   const totalDemand =
-    (activeScenario?.stops.reduce((s, x) => s + x.demand, 0) || 0) +
+    editableStops.reduce((s, x) => s + x.demand, 0) +
     pendingStops.reduce((s, x) => s + x.demand, 0);
   const maxFleetAvail = activeScenario?.fleet.reduce((s, f) => s + f.num_available, 0) || 6;
   const effectiveVeh = config.vehicleCountOverride ?? maxFleetAvail;
@@ -243,10 +276,10 @@ export const DispatchView: React.FC<DispatchViewProps> = ({
         </AnimatePresence>
       </div>
 
-      {/* Interactive Vector Tactical Map */}
-      <div className="space-y-2.5">
+      {/* Interactive Dual-Mode Spatial Stage: 3D Engine vs Real Leaflet/Google Maps */}
+      <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-[26px] font-normal tracking-[-0.03em] text-[#141413]">
               Dispatch workspace
             </h1>
@@ -255,42 +288,150 @@ export const DispatchView: React.FC<DispatchViewProps> = ({
                 {run.run_id} · {run.solver.runtime_s.toFixed(2)}s
               </span>
             )}
+            {endDepot && (
+              <span className="rounded-full bg-[#181817] px-2.5 py-0.5 font-mono-num text-[10.5px] text-[#38BDF8]">
+                Open Route A→B
+              </span>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setAddMode((v) => !v)}
-              className={`flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors cursor-pointer ${
-                addMode
-                  ? "border-[#181817] bg-[#E7F72E] text-[#141413]"
-                  : "border-[#D4D4CC] bg-[#F8F8F5] text-[#141413] hover:border-[#181817]"
-              }`}
-            >
-              <IconPlus size={13} />
-              <span>{addMode ? "Cancel pin mode" : "Pin stop on 3D map"}</span>
-            </button>
+            {/* Dual map mode switcher */}
+            <div className="inline-flex items-center rounded-full border border-[#D4D4CC] bg-[#F8F8F5] p-1">
+              <button
+                type="button"
+                onClick={() => onChangeMapMode("3d")}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[12px] font-semibold transition-colors cursor-pointer ${
+                  mapMode === "3d" ? "bg-[#181817] text-[#E7F72E]" : "text-[#5C5C57] hover:text-[#141413]"
+                }`}
+              >
+                <IconCube size={13} />
+                <span>3D Engine</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeMapMode("geo")}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[12px] font-semibold transition-colors cursor-pointer ${
+                  mapMode === "geo" ? "bg-[#181817] text-[#E7F72E]" : "text-[#5C5C57] hover:text-[#141413]"
+                }`}
+              >
+                <span>Real Map</span>
+              </button>
+            </div>
+
+            {mapMode === "3d" && (
+              <button
+                type="button"
+                onClick={() => setAddMode((v) => !v)}
+                className={`flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors cursor-pointer ${
+                  addMode
+                    ? "border-[#181817] bg-[#E7F72E] text-[#141413]"
+                    : "border-[#D4D4CC] bg-[#F8F8F5] text-[#141413] hover:border-[#181817]"
+                }`}
+              >
+                <IconPlus size={13} />
+                <span>{addMode ? "Cancel pin mode" : "Pin stop on 3D map"}</span>
+              </button>
+            )}
           </div>
         </div>
 
-        <RouteMap3D
-          depots={run?.depots ?? activeScenario?.depots ?? []}
-          routes={run?.routes ?? []}
-          unassigned={run?.unassigned ?? []}
-          pendingStops={pendingStops}
-          selectedRouteId={selectedRouteId}
-          onSelectRoute={(rid) => {
-            setSelectedRouteId(rid);
-            if (rid) setExpandedRouteId(rid);
+        {mapMode === "3d" ? (
+          <RouteMap3D
+            depots={endDepot ? [startDepot, endDepot] : run?.depots ?? [startDepot]}
+            routes={run?.routes ?? []}
+            unassigned={run?.unassigned ?? []}
+            pendingStops={pendingStops}
+            selectedRouteId={selectedRouteId}
+            onSelectRoute={(rid) => {
+              setSelectedRouteId(rid);
+              if (rid) setExpandedRouteId(rid);
+            }}
+            addMode={addMode}
+            onAddStopAt={handleMapAdd}
+            cityLabel={activeScenario?.city ?? run?.city ?? "Urban Grid"}
+            darkSurface={darkMap}
+            onToggleDark={() => setDarkMap((v) => !v)}
+            solving={solving}
+            runKey={run?.run_id ?? "initial"}
+            iterations={run?.solver.num_iterations ?? 0}
+            savedPct={run?.comparison.distance_saved_pct ?? 0}
+            externalLayer={algoLayer}
+            onChangeLayer={onChangeAlgoLayer}
+          />
+        ) : (
+          <RealGeoMap
+            startDepot={startDepot}
+            endDepot={endDepot}
+            stops={[...editableStops, ...pendingStops]}
+            routes={run?.routes ?? []}
+            selectedRouteId={selectedRouteId}
+            onSelectRoute={(rid) => {
+              setSelectedRouteId(rid);
+              if (rid) setExpandedRouteId(rid);
+            }}
+            onUpdateStart={(lat, lng, label) => {
+              onChangeStart({ ...startDepot, lat, lng, ...(label ? { name: label } : {}) });
+              onNotify(`Start Hub updated (${lat.toFixed(4)}, ${lng.toFixed(4)})`);
+            }}
+            onUpdateEnd={(lat, lng, label) => {
+              onChangeEnd({
+                id: "D-END",
+                name: label || endDepot?.name || "End Destination Hub",
+                zone: "Destination",
+                lat,
+                lng,
+                tw_early_min: 480,
+                tw_late_min: 1140,
+              });
+              onNotify(`End Hub updated (${lat.toFixed(4)}, ${lng.toFixed(4)})`);
+            }}
+            onAddStop={(lat, lng, label) => {
+              onAddStop({
+                id: `PIN-${String(pendingStops.length + 1).padStart(2, "0")}`,
+                name: label || `Map Pin #${pendingStops.length + 1}`,
+                zone: "Geocoded",
+                lat,
+                lng,
+                demand: 3,
+                packages: 3,
+                weight_kg: 6.5,
+                tw_early_min: Math.min(1080, config.departureMinute + 30),
+                tw_late_min: Math.min(1140, config.departureMinute + 240),
+                building_type: "commercial",
+                floor_level: 1,
+                parking_difficulty: 0.45,
+                cold_chain: false,
+                signature_required: true,
+                priority: "standard",
+                required: true,
+                prize: 4500,
+                density: 0.65,
+                base_service_min: 5,
+              });
+              onNotify(`Pinned ${label || "new stop"} — click Optimize to route`);
+            }}
+            onDragStop={(stopId, lat, lng) => {
+              onUpdateStop(stopId, { lat, lng });
+              onNotify(`Moved ${stopId} to ${lat.toFixed(4)}, ${lng.toFixed(4)}`);
+            }}
+            onNotify={onNotify}
+          />
+        )}
+
+        {/* Full Coordinate Editor for Start Hub, End Hub (A→B), and every Stop */}
+        <LocationManager
+          startDepot={startDepot}
+          endDepot={endDepot}
+          stops={[...editableStops, ...pendingStops]}
+          onChangeStart={onChangeStart}
+          onChangeEnd={onChangeEnd}
+          onUpdateStop={onUpdateStop}
+          onDeleteStop={onDeleteStop}
+          onAddStop={(st) => {
+            onAddStop(st);
+            onNotify(`Added ${st.name} (${st.lat.toFixed(4)}, ${st.lng.toFixed(4)})`);
           }}
-          addMode={addMode}
-          onAddStopAt={handleMapAdd}
-          cityLabel={activeScenario?.city ?? run?.city ?? "Urban Grid"}
-          darkSurface={darkMap}
-          onToggleDark={() => setDarkMap((v) => !v)}
-          solving={solving}
-          runKey={run?.run_id ?? "initial"}
-          iterations={run?.solver.num_iterations ?? 0}
-          savedPct={run?.comparison.distance_saved_pct ?? 0}
+          onResetAll={onResetLocations}
         />
       </div>
 
@@ -717,13 +858,25 @@ export const DispatchView: React.FC<DispatchViewProps> = ({
                                   transition={{ duration: 0.28, ease: SHEET_EASE }}
                                   className="overflow-hidden px-6 py-4"
                                 >
-                                  <div className="mb-2.5 flex items-center justify-between text-[11px] font-mono-num text-[#6E6E67] uppercase tracking-[0.08em]">
+                                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-num text-[#6E6E67] uppercase tracking-[0.08em]">
                                     <span>
-                                      {rt.vehicle_type} · Depot {rt.depot_id} ({rt.depot_name})
+                                      {rt.vehicle_type} · {rt.depot_id} → {rt.end_depot_id ?? rt.depot_id}
                                     </span>
-                                    <span>
-                                      Travel {rt.travel_min}m · Service {rt.service_min}m · Wait {rt.wait_min}m
-                                    </span>
+                                    <div className="flex items-center gap-3">
+                                      <span>
+                                        Travel {rt.travel_min}m · Service {rt.service_min}m · Wait {rt.wait_min}m
+                                      </span>
+                                      <a
+                                        href={buildGoogleMapsRouteUrl(rt, run.depots)}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="inline-flex items-center gap-1 rounded-full bg-[#E7F72E] px-2.5 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-[#141413] hover:bg-[#DCF01D]"
+                                      >
+                                        <span>Open in Google Maps</span>
+                                        <IconArrowRight size={10} />
+                                      </a>
+                                    </div>
                                   </div>
                                   <div className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3">
                                     {rt.stops.map((st, sIdx) => (

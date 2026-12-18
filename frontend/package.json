@@ -9,6 +9,8 @@
     "preview": "vite preview --port 4173"
   },
   "dependencies": {
+    "@types/leaflet": "^1.9.23",
+    "leaflet": "^1.9.4",
     "motion": "^15.0.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

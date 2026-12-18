@@ -31,6 +31,16 @@ class StopInput(BaseModel):
     base_service_min: int = Field(ge=1, le=45, default=5)
 
 
+class DepotInput(BaseModel):
+    id: str = "D-01"
+    name: str = "Start Hub"
+    zone: str = "Origin"
+    lat: float
+    lng: float
+    tw_early_min: int = Field(ge=0, le=1440, default=480)
+    tw_late_min: int = Field(ge=0, le=1440, default=1140)
+
+
 class SolveRequest(BaseModel):
     scenario_id: str = "nagpur-hub"
     preset_id: Literal["fast", "balanced", "deep"] = "balanced"
@@ -48,6 +58,8 @@ class SolveRequest(BaseModel):
     nb_granular_override: int | None = Field(default=None, ge=5, le=60)
     penalty_increase_override: float | None = Field(default=None, ge=1.05, le=3.0)
     custom_stops: list[StopInput] | None = None
+    start_depot_override: DepotInput | None = None
+    end_depot_override: DepotInput | None = None
 
 
 class DwellPredictRequest(BaseModel):

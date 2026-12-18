@@ -4,6 +4,7 @@ import type {
   BenchmarkEntry,
   BenchmarkResult,
   BuildingType,
+  Depot,
   DwellModelSummary,
   DwellPrediction,
   PresetId,
@@ -177,11 +178,22 @@ export const demoApi = {
     prefer_ev: boolean;
     seed: number;
     custom_stops?: StopInput[] | null;
+    start_depot_override?: Depot | null;
+    end_depot_override?: Depot | null;
   }): Promise<RunResult> => {
     // Brief realistic transition pause so scan overlay & route draw animations feel intentional
     await new Promise((r) => setTimeout(r, 420));
 
     const base = clone(DATA.runs[payload.scenario_id] || DATA.runs["nagpur-hub"]);
+    if (payload.start_depot_override) {
+      base.depots[0] = { ...base.depots[0], ...payload.start_depot_override };
+    }
+    const endDep = payload.end_depot_override
+      ? { ...payload.end_depot_override, id: payload.end_depot_override.id || "D-END" }
+      : null;
+    if (endDep) {
+      base.depots = [base.depots[0], ...base.depots.slice(1).filter((d) => d.id !== endDep.id), endDep];
+    }
     const baseTimeMult = diurnalFactor(base.config.departure_minute) * WEATHER_MULT[base.config.weather];
     const newTimeMult = payload.ai_traffic
       ? diurnalFactor(payload.departure_minute) * WEATHER_MULT[payload.weather]
@@ -292,6 +304,15 @@ export const demoApi = {
       rt.start_label = fmtHHMM(payload.departure_minute);
       rt.end_label = fmtHHMM(curMin + 12 * ratio);
       rt.duration_min = Number((curMin + 12 * ratio - payload.departure_minute).toFixed(1));
+      if (rt.polyline.length >= 2) {
+        rt.polyline[0] = { lat: base.depots[0].lat, lng: base.depots[0].lng, kind: "depot" };
+        const endRef = endDep || base.depots[0];
+        rt.polyline[rt.polyline.length - 1] = { lat: endRef.lat, lng: endRef.lng, kind: "depot" };
+        rt.depot_id = base.depots[0].id;
+        rt.depot_name = base.depots[0].name;
+        rt.end_depot_id = endRef.id;
+        rt.end_depot_name = endRef.name;
+      }
       totalDist += rt.distance_km;
       totalCost += rt.cost_inr;
       totalCo2 += rt.co2_kg;

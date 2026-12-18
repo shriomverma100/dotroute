@@ -2,7 +2,9 @@ import React, { useState } from "react";
 import { motion } from "motion/react";
 import { fmtInr } from "../api";
 import type { RunResult } from "../types";
+import { buildGoogleMapsRouteUrl } from "../utils/geo";
 import {
+  IconArrowRight,
   IconCheck,
   IconClock,
   IconPrinter,
@@ -141,6 +143,15 @@ export const ManifestView: React.FC<ManifestViewProps> = ({ run, onToggleDeliver
               <div className="text-[10px] text-[#8E8E86]">EST COST</div>
               <div className="text-[15px] text-white">{fmtInr(route.cost_inr)}</div>
             </div>
+            <a
+              href={buildGoogleMapsRouteUrl(route, run.depots)}
+              target="_blank"
+              rel="noreferrer"
+              className="no-print inline-flex items-center gap-1.5 rounded-full bg-[#E7F72E] px-3.5 py-2 text-[12px] font-semibold text-[#141413] hover:bg-[#DCF01D] transition-colors"
+            >
+              <span>Google Maps</span>
+              <IconArrowRight size={12} />
+            </a>
           </div>
         </div>
 
