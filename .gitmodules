@@ -1,0 +1,3 @@
+[submodule "vendor/PyVRP"]
+	path = vendor/PyVRP
+	url = https://github.com/PyVRP/PyVRP.git

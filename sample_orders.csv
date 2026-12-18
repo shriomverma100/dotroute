@@ -1,0 +1,11 @@
+id,name,zone,lat,lng,demand,weight_kg,tw_early_min,tw_late_min,building_type,floor_level,parking_difficulty,cold_chain,signature_required,priority
+ORD-01,Sitabuldi Book House,Central,21.1449,79.0835,4,8.2,540,720,commercial,1,0.7,false,true,high
+ORD-02,Dharampeth Cold Lab,West,21.1422,79.0598,5,11.0,520,630,hospital,2,0.6,true,true,urgent
+ORD-03,Sadar Heritage Apt,North,21.1640,79.0785,3,6.5,560,760,apartment,6,0.5,false,true,standard
+ORD-04,Shankar Nagar Locker,West,21.1358,79.0532,3,4.2,500,940,locker,0,0.2,false,false,standard
+ORD-05,Ramdaspeth Care Hub,Central,21.1369,79.0749,6,14.5,525,650,hospital,1,0.65,true,true,urgent
+ORD-06,Wardha Rd Tech Hub,South,21.1068,79.0645,7,18.0,585,780,commercial,4,0.55,false,true,high
+ORD-07,Nandanvan Towers,East,21.1390,79.1190,4,9.8,600,840,apartment,7,0.5,false,true,standard
+ORD-08,Gandhibagh Wholesale,East-Core,21.1539,79.1062,8,23.0,555,750,warehouse,0,0.85,false,false,high
+ORD-09,Pratap Nagar Homes,South-West,21.1169,79.0492,3,5.5,570,860,house,0,0.3,false,false,standard
+ORD-10,Jaripatka Market,North,21.1815,79.0941,5,12.4,570,810,commercial,1,0.65,false,true,standard

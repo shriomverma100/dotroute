@@ -1,0 +1,222 @@
+@import "tailwindcss";
+
+:root {
+  --canvas: #efefea;
+  --surface: #f8f8f5;
+  --surface-muted: #f1f1ec;
+  --border: #dcdcd4;
+  --border-strong: #c4c4ba;
+  --obsidian: #181817;
+  --obsidian-soft: #2a2a28;
+  --obsidian-pill: #343432;
+  --ink: #141413;
+  --ink-secondary: #5c5c57;
+  --ink-tertiary: #7f7f78;
+  --volt: #e7f72e;
+  --volt-hover: #dcf01d;
+  --volt-tint: #f4f9cc;
+  --volt-border: #cbdc24;
+  --olive-ink: #576700;
+  --signal-red: #d71921;
+  --signal-red-tint: #fbe8e9;
+  --signal-amber: #b45309;
+  --signal-amber-tint: #fef3e2;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-dot: "Doto", "JetBrains Mono", ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.font-dot {
+  font-family: var(--font-dot);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Signature GlassVault + Nothing architectural cards */
+.gv-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  transition: border-color 160ms ease, transform 160ms ease, background-color 160ms ease;
+}
+
+.gv-card-interactive:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.gv-card-volt {
+  background: var(--volt-tint);
+  border: 1px solid var(--volt-border);
+  border-radius: 22px;
+}
+
+/* Subtle Nothing hardware dot-matrix grid */
+.dot-grid-light {
+  background-image: radial-gradient(rgba(20, 20, 19, 0.11) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.dot-grid-dark {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.13) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Hairline range sliders */
+input[type="range"].dr-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: #d8d8d0;
+  outline: none;
+}
+
+input[type="range"].dr-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--obsidian);
+  border: 2px solid var(--volt);
+  cursor: pointer;
+}
+
+input[type="range"].dr-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--obsidian);
+  border: 2px solid var(--volt);
+  cursor: pointer;
+}
+
+/* Crisp pulsing Nothing live signal dot */
+@keyframes pulseSignal {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.86);
+  }
+}
+
+.pulse-dot {
+  animation: pulseSignal 2s ease-in-out infinite;
+}
+
+@keyframes radarPing {
+  0% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+  80%, 100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+.radar-ring {
+  animation: radarPing 2.1s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes scanSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.scan-sweep {
+  animation: scanSweep 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes routeDash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.route-flow-dash {
+  stroke-dasharray: 8 6;
+  animation: routeDash 1.1s linear infinite;
+}
+
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin-slow {
+  animation: spinSlow 1.4s linear infinite;
+}
+
+/* Thin subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #c9c9c0;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #a5a59c;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff;
+  }
+  .gv-card {
+    break-inside: avoid;
+    border-color: #cccccc;
+  }
+}
