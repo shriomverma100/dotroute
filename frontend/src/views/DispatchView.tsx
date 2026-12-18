@@ -11,7 +11,7 @@ import type {
   StopInput,
   WeatherType,
 } from "../types";
-import { RouteMap } from "../components/RouteMap";
+import { RouteMap3D } from "../components/RouteMap3D";
 import {
   IconAlert,
   IconCheck,
@@ -82,7 +82,7 @@ export const DispatchView: React.FC<DispatchViewProps> = ({
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
   const [expandedRouteId, setExpandedRouteId] = useState<string | null>(null);
   const [addMode, setAddMode] = useState(false);
-  const [darkMap, setDarkMap] = useState(false);
+  const [darkMap, setDarkMap] = useState(true);
 
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
@@ -267,19 +267,12 @@ export const DispatchView: React.FC<DispatchViewProps> = ({
               }`}
             >
               <IconPlus size={13} />
-              <span>{addMode ? "Cancel pin mode" : "Pin stop on map"}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setDarkMap((v) => !v)}
-              className="rounded-full border border-[#D4D4CC] bg-[#F8F8F5] px-3.5 py-1.5 text-[12px] font-medium text-[#141413] hover:border-[#181817] cursor-pointer"
-            >
-              {darkMap ? "Light canvas" : "Obsidian canvas"}
+              <span>{addMode ? "Cancel pin mode" : "Pin stop on 3D map"}</span>
             </button>
           </div>
         </div>
 
-        <RouteMap
+        <RouteMap3D
           depots={run?.depots ?? activeScenario?.depots ?? []}
           routes={run?.routes ?? []}
           unassigned={run?.unassigned ?? []}
@@ -293,8 +286,11 @@ export const DispatchView: React.FC<DispatchViewProps> = ({
           onAddStopAt={handleMapAdd}
           cityLabel={activeScenario?.city ?? run?.city ?? "Urban Grid"}
           darkSurface={darkMap}
+          onToggleDark={() => setDarkMap((v) => !v)}
           solving={solving}
           runKey={run?.run_id ?? "initial"}
+          iterations={run?.solver.num_iterations ?? 0}
+          savedPct={run?.comparison.distance_saved_pct ?? 0}
         />
       </div>
 

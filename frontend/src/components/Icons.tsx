@@ -184,6 +184,45 @@ export const IconBuilding: React.FC<IconProps> = ({ className = "", size = 15 })
   </svg>
 );
 
+export const IconCube: React.FC<IconProps> = ({ className = "", size = 15 }) => (
+  <svg width={size} height={size} viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+    <path d="M10 2.5L16.5 6.2V13.8L10 17.5L3.5 13.8V6.2L10 2.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+    <path d="M3.5 6.2L10 9.9L16.5 6.2M10 9.9V17.5" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+  </svg>
+);
+
+export const IconMaximize: React.FC<IconProps> = ({ className = "", size = 14 }) => (
+  <svg width={size} height={size} viewBox="0 0 18 18" fill="none" className={className} aria-hidden="true">
+    <path d="M3 7V3H7M11 3H15V7M15 11V15H11M7 15H3V11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+export const IconMinimize: React.FC<IconProps> = ({ className = "", size = 14 }) => (
+  <svg width={size} height={size} viewBox="0 0 18 18" fill="none" className={className} aria-hidden="true">
+    <path d="M7 3V7H3M11 7H15M11 3V7M3 11H7V15M15 11H11V15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+export const IconOrbit: React.FC<IconProps> = ({ className = "", size = 14 }) => (
+  <svg width={size} height={size} viewBox="0 0 18 18" fill="none" className={className} aria-hidden="true">
+    <ellipse cx="9" cy="9" rx="6.8" ry="3.2" stroke="currentColor" strokeWidth="1.4" transform="rotate(-22 9 9)" />
+    <circle cx="9" cy="9" r="1.8" fill="currentColor" />
+    <circle cx="14.5" cy="6.6" r="1.4" fill="currentColor" />
+  </svg>
+);
+
+export const IconMinus: React.FC<IconProps> = ({ className = "", size = 14 }) => (
+  <svg width={size} height={size} viewBox="0 0 16 16" fill="none" className={className} aria-hidden="true">
+    <path d="M3 8H13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+  </svg>
+);
+
+export const IconReset: React.FC<IconProps> = ({ className = "", size = 14 }) => (
+  <svg width={size} height={size} viewBox="0 0 18 18" fill="none" className={className} aria-hidden="true">
+    <path d="M3.5 9A5.5 5.5 0 1 0 5.3 4.9L3.5 6.5M3.5 3.3V6.5H6.8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
 /** Deterministic bespoke mini-QR SVG for Proof-of-Delivery manifest cards */
 export const MiniQrSvg: React.FC<{ seed: string; size?: number; inverted?: boolean }> = ({
   seed,
