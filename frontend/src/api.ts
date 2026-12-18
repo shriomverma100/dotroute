@@ -1,3 +1,4 @@
+import { demoApi } from "./demoFallback";
 import type {
   AICommandResponse,
   BenchmarkEntry,
@@ -16,7 +17,12 @@ import type {
   WeatherType,
 } from "./types";
 
-const API_BASE = "/api";
+const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) || "/api";
+const FORCE_STATIC =
+  import.meta.env.VITE_STATIC_MODE === "true" ||
+  (typeof window !== "undefined" && window.location.hostname.endsWith("github.io"));
+
+export const IS_STATIC_DEMO = FORCE_STATIC;
 
 async function jsonReq<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${url}`, init);
@@ -35,22 +41,27 @@ async function jsonReq<T>(url: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   health: () =>
-    jsonReq<{ status: string; app: string; pyvrp: PyVRPInfo; ai_dwell: DwellModelSummary }>("/health"),
+    FORCE_STATIC
+      ? demoApi.health()
+      : jsonReq<{ status: string; app: string; pyvrp: PyVRPInfo; ai_dwell: DwellModelSummary }>("/health"),
 
   listScenarios: () =>
-    jsonReq<{
-      scenarios: ScenarioSummary[];
-      presets: SolverPreset[];
-      congestion_curve: { hour: number; label: string; multiplier: number; avg_speed_kmh: number }[];
-    }>("/scenarios"),
+    FORCE_STATIC
+      ? demoApi.listScenarios()
+      : jsonReq<{
+          scenarios: ScenarioSummary[];
+          presets: SolverPreset[];
+          congestion_curve: { hour: number; label: string; multiplier: number; avg_speed_kmh: number }[];
+        }>("/scenarios"),
 
-  getScenario: (id: string) => jsonReq<ScenarioDetail>(`/scenarios/${id}`),
+  getScenario: (id: string) =>
+    FORCE_STATIC ? demoApi.getScenario(id) : jsonReq<ScenarioDetail>(`/scenarios/${id}`),
 
-  latestRun: () => jsonReq<RunResult>("/runs/latest"),
+  latestRun: () => (FORCE_STATIC ? demoApi.latestRun() : jsonReq<RunResult>("/runs/latest")),
 
-  listRuns: () => jsonReq<{ runs: RunSummary[] }>("/runs"),
+  listRuns: () => (FORCE_STATIC ? demoApi.listRuns() : jsonReq<{ runs: RunSummary[] }>("/runs")),
 
-  getRun: (runId: string) => jsonReq<RunResult>(`/runs/${runId}`),
+  getRun: (runId: string) => (FORCE_STATIC ? demoApi.getRun(runId) : jsonReq<RunResult>(`/runs/${runId}`)),
 
   solve: (payload: {
     scenario_id: string;
@@ -70,21 +81,25 @@ export const api = {
     penalty_increase_override?: number | null;
     custom_stops?: StopInput[] | null;
   }) =>
-    jsonReq<RunResult>("/solve", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    }),
+    FORCE_STATIC
+      ? demoApi.solve(payload)
+      : jsonReq<RunResult>("/solve", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }),
 
   toggleDelivery: (runId: string, stopId: string, delivered: boolean, proofHash: string) =>
-    jsonReq<{ run_id: string; stop_id: string; delivered: boolean; delivered_at: string | null; proof_hash: string }>(
-      `/manifest/${runId}/deliver`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ stop_id: stopId, delivered, proof_hash: proofHash }),
-      }
-    ),
+    FORCE_STATIC
+      ? demoApi.toggleDelivery(runId, stopId, delivered, proofHash)
+      : jsonReq<{ run_id: string; stop_id: string; delivered: boolean; delivered_at: string | null; proof_hash: string }>(
+          `/manifest/${runId}/deliver`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ stop_id: stopId, delivered, proof_hash: proofHash }),
+          }
+        ),
 
   predictDwell: (payload: {
     packages: number;
@@ -97,29 +112,39 @@ export const api = {
     signature_required: boolean;
     baseline_min: number;
   }) =>
-    jsonReq<DwellPrediction>("/ai/predict-dwell", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    }),
+    FORCE_STATIC
+      ? demoApi.predictDwell(payload)
+      : jsonReq<DwellPrediction>("/ai/predict-dwell", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }),
 
   aiCommand: (prompt: string, current_config: Record<string, unknown>) =>
-    jsonReq<AICommandResponse>("/ai/command", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt, current_config }),
-    }),
+    FORCE_STATIC
+      ? demoApi.aiCommand(prompt, current_config)
+      : jsonReq<AICommandResponse>("/ai/command", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt, current_config }),
+        }),
 
-  listBenchmarks: () => jsonReq<{ benchmarks: BenchmarkEntry[]; pyvrp: PyVRPInfo }>("/benchmarks"),
+  listBenchmarks: () =>
+    FORCE_STATIC
+      ? demoApi.listBenchmarks()
+      : jsonReq<{ benchmarks: BenchmarkEntry[]; pyvrp: PyVRPInfo }>("/benchmarks"),
 
   runBenchmark: (benchmark_id: string, runtime_s: number, seed = 42) =>
-    jsonReq<BenchmarkResult>("/benchmarks/run", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ benchmark_id, runtime_s, seed }),
-    }),
+    FORCE_STATIC
+      ? demoApi.runBenchmark(benchmark_id)
+      : jsonReq<BenchmarkResult>("/benchmarks/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ benchmark_id, runtime_s, seed }),
+        }),
 
   uploadCsv: async (file: File) => {
+    if (FORCE_STATIC) return demoApi.uploadCsv(file);
     const fd = new FormData();
     fd.append("file", file);
     const res = await fetch(`${API_BASE}/upload-csv`, { method: "POST", body: fd });
@@ -130,7 +155,8 @@ export const api = {
     return res.json() as Promise<{ count: number; stops: StopInput[] }>;
   },
 
-  exportUrl: (runId: string, fmt: "json" | "csv" | "geojson") => `${API_BASE}/export/${runId}/${fmt}`,
+  exportUrl: (runId: string, fmt: "json" | "csv" | "geojson") =>
+    FORCE_STATIC ? demoApi.exportBlob(runId, fmt) : `${API_BASE}/export/${runId}/${fmt}`,
 };
 
 export function fmtMinutes(min: number): string {

@@ -1,5 +1,9 @@
 # dotroute — AI-Based Last-Mile Delivery Optimization
 
+**Live Demo (GitHub Pages):** https://shriomverma100.github.io/dotroute/
+
+> On GitHub Pages, `dotroute` runs in static snapshot mode backed by real pre-computed PyVRP `0.14.1` routes, 4 real VRPLIB benchmark solutions, the exact exported Ridge Regression dwell-time weights, local CSV/export handling, and `localStorage` persistence. Running `.\start.ps1` locally connects to the live FastAPI + C++ PyVRP backend.
+
 **dotroute** combines a vendored **PyVRP** (`https://github.com/PyVRP/PyVRP.git`) Iterated Local Search (ILS) routing engine with an AI travel-time & dwell-time prediction layer and an industrial, dot-matrix React frontend.
 
 ## Architecture

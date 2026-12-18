@@ -38,15 +38,24 @@ export const WatchtowerView: React.FC<WatchtowerViewProps> = ({ run, history, on
 
         <div className="flex flex-wrap items-center gap-2">
           {(["csv", "json", "geojson"] as const).map((fmt) => (
-            <a
+            <button
               key={fmt}
-              href={api.exportUrl(run.run_id, fmt)}
-              download
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#D4D4CC] bg-[#F8F8F5] px-4 py-2 font-mono-num text-[12px] font-medium text-[#141413] hover:border-[#181817] transition-colors"
+              type="button"
+              onClick={() => {
+                const url = api.exportUrl(run.run_id, fmt);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `${run.run_id}.${fmt}`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                if (url.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(url), 1000);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#D4D4CC] bg-[#F8F8F5] px-4 py-2 font-mono-num text-[12px] font-medium text-[#141413] hover:border-[#181817] transition-colors cursor-pointer"
             >
               <IconDownload size={13} />
               <span>Export {fmt.toUpperCase()}</span>
-            </a>
+            </button>
           ))}
         </div>
       </div>

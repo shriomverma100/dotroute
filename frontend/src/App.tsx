@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { api } from "./api";
+import { api, IS_STATIC_DEMO } from "./api";
 import type {
   PyVRPInfo,
   RunResult,
@@ -327,7 +327,8 @@ export function App() {
               <span>· AI-Based Last-Mile Delivery Optimization</span>
             </div>
             <div>
-              Powered by PyVRP {pyvrpInfo?.installed_version ?? "0.14.1"} (MIT) · Ridge Dwell Predictor · Zero external tracking
+              Powered by PyVRP {pyvrpInfo?.installed_version ?? "0.14.1"} (MIT) · Ridge Dwell Predictor
+              {IS_STATIC_DEMO ? " · GitHub Pages static snapshot mode" : " · Live local solver"}
             </div>
           </div>
         </footer>
